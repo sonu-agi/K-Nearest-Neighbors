@@ -1,5 +1,7 @@
 # Visualized KNN Manipulator
 
+**Live Playground:** https://sonu-agi.github.io/K-Nearest-Neighbors/
+
 An interactive, beginner-friendly **K-Nearest Neighbors (KNN)** playground built with HTML5 Canvas, CSS, and vanilla JavaScript — turning the classic RPG **Mage (`🧙`) vs. Warrior (`⚔️`) vs. Archer (`🏹`)** dataset into a live visual explorer.
 
 ## What You Can Manipulate
