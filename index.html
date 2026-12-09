@@ -1,14 +1,199 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.8.0/p5.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.8.0/addons/p5.sound.min.js"></script>
-        <link rel="stylesheet" type="text/css" href="style.css">
-        <meta charset="utf-8" />
-    </head>
-    <body>
-        <main>
-        </main>
-        <script src="script.js"></script>
-    </body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visualized KNN Manipulator — Learn K-Nearest Neighbors</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero-bar">
+        <div>
+          <span class="eyebrow">Interactive ML Playground</span>
+          <h1>Visualized KNN Manipulator</h1>
+          <p class="subtitle">
+            Move your cursor (or lock a query point), drag characters around, and tweak
+            <strong>K</strong> to watch how <strong>K-Nearest Neighbors</strong> thinks in real time.
+          </p>
+        </div>
+        <div class="preset-strip" aria-label="Dataset presets">
+          <button type="button" class="preset-btn active" data-preset="arena">RPG Arena</button>
+          <button type="button" class="preset-btn" data-preset="outlier">Outlier Trap</button>
+          <button type="button" class="preset-btn" data-preset="party">3-Class Party</button>
+          <button type="button" class="preset-btn" data-preset="spiral">Mixed Clusters</button>
+          <button type="button" class="preset-btn danger" data-preset="clear">Clear</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="canvas-panel card">
+          <div class="toolbar">
+            <div class="mode-group" role="group" aria-label="Interaction mode">
+              <button type="button" class="mode-btn active" data-mode="query">
+                Inspect Query
+              </button>
+              <button type="button" class="mode-btn" data-mode="add">
+                + Add / Drag Points
+              </button>
+              <button type="button" class="mode-btn" data-mode="erase">
+                Erase Point
+              </button>
+            </div>
+
+            <div class="class-picker" id="classPicker">
+              <span class="picker-label">Brush:</span>
+              <button type="button" class="class-chip active" data-class="0">
+                <span>🧙</span> Mage
+              </button>
+              <button type="button" class="class-chip" data-class="1">
+                <span>⚔️</span> Warrior
+              </button>
+              <button type="button" class="class-chip" data-class="2" id="archerChip">
+                <span>🏹</span> Archer
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="knnCanvas" width="600" height="460"></canvas>
+            <div class="canvas-hint" id="canvasHint">
+              Hover to preview • Click to pin/unpin query point • Drag existing points anytime
+            </div>
+          </div>
+
+          <div class="toggles-row">
+            <label class="toggle-item">
+              <input type="checkbox" id="toggleBoundary" checked />
+              <span>Decision Boundary Map</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="toggleRadius" checked />
+              <span>K-Neighbor Radius</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="toggleLines" checked />
+              <span>Distance Lines</span>
+            </label>
+            <button type="button" class="secondary-btn" id="unlockQueryBtn" hidden>
+              Unpin Query
+            </button>
+          </div>
+        </section>
+
+        <aside class="controls-panel">
+          <section class="card control-card">
+            <div class="k-header">
+              <div>
+                <h2>1. Tune Hyperparameters</h2>
+                <p class="small-muted">See how each knob changes the prediction</p>
+              </div>
+              <div class="k-badge">K = <span id="kValue">3</span></div>
+            </div>
+
+            <div class="slider-row">
+              <input type="range" id="kSlider" min="1" max="15" step="1" value="3" />
+              <div class="slider-ticks">
+                <span>1 (Rigid)</span>
+                <span>5 (Balanced)</span>
+                <span>15 (Smooth)</span>
+              </div>
+            </div>
+            <div class="k-insight" id="kInsight"></div>
+
+            <div class="split-controls">
+              <div class="control-block">
+                <span class="control-label">Distance Metric</span>
+                <div class="segmented" id="metricGroup">
+                  <button type="button" class="seg-btn active" data-metric="euclidean">
+                    Euclidean (Circle)
+                  </button>
+                  <button type="button" class="seg-btn" data-metric="manhattan">
+                    Manhattan (Diamond)
+                  </button>
+                </div>
+              </div>
+
+              <div class="control-block">
+                <span class="control-label">Neighbor Voting</span>
+                <div class="segmented" id="weightGroup">
+                  <button type="button" class="seg-btn active" data-weight="uniform">
+                    Uniform (1 vote)
+                  </button>
+                  <button type="button" class="seg-btn" data-weight="distance">
+                    Weighted (1 / d)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card inspector-card">
+            <div class="inspector-top">
+              <div>
+                <h2>2. Live Prediction Breakdown</h2>
+                <p class="small-muted" id="queryCoords">Query: Health —, Strength —</p>
+              </div>
+              <div class="prediction-pill" id="predictionPill">
+                <span id="predEmoji">✨</span>
+                <span id="predLabel">Hover Plot</span>
+              </div>
+            </div>
+
+            <div class="vote-bars" id="voteBars"></div>
+
+            <div class="neighbors-section">
+              <h3>Nearest <span id="kListCount">3</span> Neighbors</h3>
+              <ul class="neighbors-list" id="neighborsList">
+                <li class="empty-msg">Move over the canvas to inspect neighbors.</li>
+              </ul>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <section class="guide-grid">
+        <article class="card guide-card">
+          <span class="step-num">01</span>
+          <h3>Plot Known Examples</h3>
+          <p>
+            Every character on the graph has two features: <strong>Health (X)</strong> and
+            <strong>Strength (Y)</strong>, plus a known class (Mage, Warrior, or Archer).
+          </p>
+        </article>
+        <article class="card guide-card">
+          <span class="step-num">02</span>
+          <h3>Measure Distances</h3>
+          <p>
+            When a mystery character arrives, KNN measures the distance to every neighbor using
+            <strong>Euclidean</strong> (straight line) or <strong>Manhattan</strong> (grid steps).
+          </p>
+        </article>
+        <article class="card guide-card">
+          <span class="step-num">03</span>
+          <h3>Pick the Closest K</h3>
+          <p>
+            Only the <strong>K</strong> closest neighbors inside the dashed boundary get a say.
+            Small K listens to tiny local quirks; large K averages out noise.
+          </p>
+        </article>
+        <article class="card guide-card">
+          <span class="step-num">04</span>
+          <h3>Vote for the Winner</h3>
+          <p>
+            In <strong>Uniform</strong> mode, each neighbor casts 1 equal vote. In
+            <strong>Weighted</strong> mode, closer neighbors count more (<code>1 / d</code>).
+          </p>
+        </article>
+      </section>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
 </html>
